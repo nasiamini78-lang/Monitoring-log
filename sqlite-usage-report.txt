@@ -1,0 +1,104 @@
+ DIDBAN SQLITE DEPENDENCY REPORT
+
+===== accounts.py =====
+Line 10: name TEXT PRIMARY KEY COLLATE NOCASE, role TEXT NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL,
+Line 14: token TEXT PRIMARY KEY, name TEXT COLLATE NOCASE REFERENCES accounts(name) ON DELETE CASCADE,
+Line 18: name TEXT PRIMARY KEY COLLATE NOCASE REFERENCES devices(name) ON DELETE CASCADE,
+Line 30: columns = [row[1] for row in db.execute('PRAGMA table_info(accounts)')]
+
+===== archive.py =====
+Line 17: db.execute('INSERT OR IGNORE INTO archive_queue(key,received,channel,xml) VALUES (?,?,?,?)',
+Line 38: db.executemany('UPDATE archive_queue SET batch=? WHERE key=?',
+Line 57: db.executemany('DELETE FROM archive_queue WHERE key=?', [(row['key'],) for row in rows])
+
+===== catalog.py =====
+
+===== cleanup-noise.py =====
+Line 16: import sqlite3
+Line 36: db_path = data_dir / 'didban.sqlite3'
+Line 45: db = sqlite3.connect(db_path, timeout=30)
+Line 46: db.row_factory = sqlite3.Row
+Line 81: db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+
+===== collector.py =====
+
+===== demo.py =====
+Line 52: db.execute('INSERT OR REPLACE INTO inventory VALUES (?,?,?,?,?)',
+Line 55: db.execute('INSERT OR REPLACE INTO inventory_scans VALUES (?,?,?)',
+Line 61: db.execute('INSERT OR REPLACE INTO file_permissions VALUES (?,?,?,?,?)',
+Line 100: db.execute('INSERT OR REPLACE INTO inventory VALUES (?,?,?,?,?)',
+Line 135: db.execute('INSERT OR IGNORE INTO devices VALUES (?,?,?,?)',
+Line 137: db.execute('INSERT OR IGNORE INTO devices VALUES (?,?,?,?)',
+
+===== didban.py =====
+Line 11: import sqlite3
+Line 99: host TEXT PRIMARY KEY COLLATE NOCASE, ts REAL, names TEXT
+Line 102: host TEXT COLLATE NOCASE, share TEXT COLLATE NOCASE, path TEXT COLLATE NOCASE,
+Line 106: name TEXT PRIMARY KEY COLLATE NOCASE, owner TEXT, department TEXT, created REAL
+Line 115: name TEXT PRIMARY KEY COLLATE NOCASE REFERENCES sender_access(name) ON DELETE CASCADE,
+Line 139: db = sqlite3.connect(path, timeout=10)
+Line 140: db.row_factory = sqlite3.Row
+Line 141: db.execute('PRAGMA foreign_keys=ON')
+Line 142: db.execute('PRAGMA temp_store=MEMORY')
+Line 143: db.execute('PRAGMA mmap_size=1073741824')
+Line 144: db.execute('PRAGMA cache_size=-65536')
+Line 173: db.execute('INSERT OR IGNORE INTO event_receipts VALUES (?,?)', (key, time.time()))
+Line 207: db.executemany('DELETE FROM inventory WHERE host=? AND share=? AND ts<=?',
+Line 212: db.executemany('DELETE FROM file_permissions WHERE host=? AND share=? AND ts<=?',
+Line 215: db.execute('INSERT OR REPLACE INTO inventory_scans VALUES (?,?,?)',
+Line 242: db.execute('INSERT OR REPLACE INTO inventory VALUES (?,?,?,?,?)',
+Line 252: db.execute('INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+Line 257: db.execute('INSERT OR IGNORE INTO event_receipts VALUES (?,?)', (key, received))
+Line 417: db.execute('INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+Line 420: db.execute('INSERT OR IGNORE INTO event_receipts VALUES (?,?)',
+Line 470: db.execute('INSERT OR REPLACE INTO state VALUES (?,?,?,?,?)',
+Line 478: db.execute('INSERT OR REPLACE INTO state VALUES (?,?,?,?,?)',
+Line 484: except (OSError, sqlite3.Error) as exc:
+Line 488: db.execute('INSERT OR REPLACE INTO state VALUES (?,?,?,?,?)',
+Line 579: WHERE i.host = events.host COLLATE NOCASE AND i.path <> ''
+Line 634: db.execute('CREATE TEMP TABLE IF NOT EXISTS _inv(host TEXT COLLATE NOCASE, path TEXT, share TEXT, np TEXT)')
+Line 682: ) GROUP BY host COLLATE NOCASE"""):
+Line 785: except sqlite3.Error:
+Line 1291: db_path = data_dir / ('demo.sqlite3' if args.demo else 'didban.sqlite3')
+Line 1293: db.execute('PRAGMA journal_mode=WAL')
+Line 1294: db.executescript(SCHEMA)
+
+===== extras.py =====
+
+===== insights.py =====
+Line 17: id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT UNIQUE, ts REAL, host TEXT, user TEXT,
+Line 24: name TEXT COLLATE NOCASE NOT NULL, PRIMARY KEY(case_id,name)
+Line 27: id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor TEXT, ip TEXT, action TEXT, detail TEXT
+Line 33: id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, target TEXT NOT NULL, pattern TEXT NOT NULL,
+Line 120: db.execute('''INSERT OR IGNORE INTO cases(key,ts,host,user,kind,score,title,status,updated)
+Line 166: db.executemany('INSERT INTO case_assignments VALUES (?,?)', [(number, name) for name in names])
+Line 607: db.execute('INSERT OR IGNORE INTO integrity VALUES (?,?,?,?,?)', (day, len(keys), digest, prev, now))
+
+===== move_storage.py =====
+Line 1: """Copy the live SQLite database and archive, then switch Didban's storage paths."""
+Line 11: import sqlite3
+Line 37: source = (ROOT / cfg.get('dataDir', 'data') / 'didban.sqlite3').resolve()
+Line 63: closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as old,
+Line 64: closing(sqlite3.connect(stage_data / source.name)) as new,
+Line 67: if new.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+Line 68: raise ValueError('SQLite verification failed. Configuration was not changed.')
+Line 97: except (OSError, sqlite3.Error, ValueError, subprocess.SubprocessError) as exc:
+
+===== password.py =====
+
+===== purge_ignored_ips.py =====
+Line 1: """حذف رخدادهای قدیمی که IP آن‌ها در فهرست نادیده‌گرفته‌شده است (قبلش از data\\didban.sqlite پشتیبان بگیرید و سرویس را متوقف کنید).
+Line 2: اجرا: py -3.11 purge_ignored_ips.py data\\didban.sqlite [ip1 ip2 ...]"""
+Line 3: import sqlite3, sys
+Line 6: db = sqlite3.connect(path)
+
+===== setup_network.py =====
+
+===== storage-check.py =====
+Line 2: Usage:  py -3.11 storage-check.py [path-to-didban.sqlite3]"""
+Line 4: import sqlite3
+Line 8: path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'didban.sqlite3')
+Line 9: db = sqlite3.connect('file:' + path.replace('\\', '/') + '?mode=ro', uri=True)
+Line 12: for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall():
+Line 14: columns = [r[1] for r in db.execute('PRAGMA table_info(events)')]
+Line 23: except sqlite3.Error:

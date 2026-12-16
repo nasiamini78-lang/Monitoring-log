@@ -1,0 +1,153 @@
+INTEGRITY: ok
+TABLE COUNT: 23
+
+ROW COUNTS:
+accounts	1
+archive_queue	0
+audit_log	381
+case_assignments	0
+cases	333
+custom_rules	0
+daily_stats	90
+devices	2
+event_receipts	0
+events	1584514
+file_permissions	2
+integrity	23
+inventory	2
+inventory_scans	1
+logon_cache	0
+rollup_days	14
+rules	0
+seen_ids	2
+sender_access	1
+sender_status	0
+sessions	1
+settings	0
+state	2
+
+FOREIGN KEY CHECK:
+[]
+
+FULL SCHEMA:
+index | archive_batch
+CREATE INDEX archive_batch ON archive_queue(batch,received,key);
+index | archive_pending
+CREATE INDEX archive_pending ON archive_queue(received,key);
+index | audit_time
+CREATE INDEX audit_time ON audit_log(ts);
+index | case_status
+CREATE INDEX case_status ON cases(status, ts);
+index | event_actor
+CREATE INDEX event_actor ON events(host, user, kind, ts);
+index | event_cover
+CREATE INDEX event_cover ON events(ts, host, user, kind, score, id);
+index | event_handle
+CREATE INDEX event_handle ON events(host, session, pid, handle, ts)
+                  WHERE id=4663 AND (mask & 65536) != 0;
+index | event_host_time
+CREATE INDEX event_host_time ON events(host, ts);
+index | event_kind
+CREATE INDEX event_kind ON events(kind, ts);
+index | event_time
+CREATE INDEX event_time ON events(ts);
+table | accounts
+CREATE TABLE accounts(
+    name TEXT PRIMARY KEY COLLATE NOCASE, role TEXT NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL
+, tabs TEXT NOT NULL DEFAULT '');
+table | archive_queue
+CREATE TABLE archive_queue(
+    key TEXT PRIMARY KEY, received REAL, channel TEXT, xml TEXT, batch TEXT
+);
+table | audit_log
+CREATE TABLE audit_log(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor TEXT, ip TEXT, action TEXT, detail TEXT
+);
+table | case_assignments
+CREATE TABLE case_assignments(
+    case_id INTEGER REFERENCES cases(id) ON DELETE CASCADE,
+    name TEXT COLLATE NOCASE NOT NULL, PRIMARY KEY(case_id,name)
+);
+table | cases
+CREATE TABLE cases(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT UNIQUE, ts REAL, host TEXT, user TEXT,
+    kind TEXT, score INTEGER, title TEXT, status TEXT NOT NULL DEFAULT 'open',
+    assignee TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', updated REAL, closed REAL
+);
+table | custom_rules
+CREATE TABLE custom_rules(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, target TEXT NOT NULL, pattern TEXT NOT NULL,
+    kinds TEXT NOT NULL, score INTEGER NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
+    hits INTEGER NOT NULL DEFAULT 0, created REAL
+);
+table | daily_stats
+CREATE TABLE daily_stats(
+    day TEXT, host TEXT, kind TEXT, n INTEGER, alerts INTEGER, high INTEGER, PRIMARY KEY(day, host, kind)
+) WITHOUT ROWID;
+table | devices
+CREATE TABLE devices(
+    name TEXT PRIMARY KEY COLLATE NOCASE, owner TEXT, department TEXT, created REAL
+);
+table | event_receipts
+CREATE TABLE event_receipts(
+    event_key TEXT PRIMARY KEY REFERENCES events(key) ON DELETE CASCADE,
+    received REAL NOT NULL
+);
+table | events
+CREATE TABLE events(
+    key TEXT PRIMARY KEY, ts REAL, host TEXT, user TEXT, sid TEXT, ip TEXT,
+    id INTEGER, kind TEXT, score INTEGER, path TEXT, session TEXT,
+    handle TEXT, pid TEXT, detail TEXT, mask INTEGER, xml TEXT
+);
+table | file_permissions
+CREATE TABLE file_permissions(
+    host TEXT COLLATE NOCASE, share TEXT COLLATE NOCASE, path TEXT COLLATE NOCASE,
+    ts REAL, acl TEXT, PRIMARY KEY(host,share,path)
+);
+table | integrity
+CREATE TABLE integrity(
+    day TEXT PRIMARY KEY, total INTEGER, digest TEXT, prev TEXT, created REAL
+);
+table | inventory
+CREATE TABLE inventory(
+    host TEXT, share TEXT, path TEXT, ts REAL, acl TEXT,
+    PRIMARY KEY(host, share)
+);
+table | inventory_scans
+CREATE TABLE inventory_scans(
+    host TEXT PRIMARY KEY COLLATE NOCASE, ts REAL, names TEXT
+);
+table | logon_cache
+CREATE TABLE logon_cache(
+    host TEXT, session TEXT, ip TEXT, ws TEXT, ts REAL, PRIMARY KEY(host, session)
+) WITHOUT ROWID;
+table | rollup_days
+CREATE TABLE rollup_days(day TEXT PRIMARY KEY) WITHOUT ROWID;
+table | rules
+CREATE TABLE rules(id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1);
+table | seen_ids
+CREATE TABLE seen_ids(
+    day TEXT, channel TEXT, id INTEGER, n INTEGER, last REAL, PRIMARY KEY(day, channel, id)
+) WITHOUT ROWID;
+table | sender_access
+CREATE TABLE sender_access(
+    name TEXT PRIMARY KEY COLLATE NOCASE REFERENCES devices(name) ON DELETE CASCADE,
+    enrollment TEXT UNIQUE, expires REAL, secret TEXT UNIQUE, last REAL
+);
+table | sender_status
+CREATE TABLE sender_status(
+    name TEXT PRIMARY KEY COLLATE NOCASE REFERENCES sender_access(name) ON DELETE CASCADE,
+    log_received REAL, log_occurred REAL, queue_at REAL, queue_json TEXT
+);
+table | sessions
+CREATE TABLE sessions(
+    token TEXT PRIMARY KEY, name TEXT COLLATE NOCASE REFERENCES accounts(name) ON DELETE CASCADE,
+    expires REAL NOT NULL
+);
+table | settings
+CREATE TABLE settings(name TEXT PRIMARY KEY, value TEXT);
+table | sqlite_sequence
+CREATE TABLE sqlite_sequence(name,seq);
+table | state
+CREATE TABLE state(channel TEXT PRIMARY KEY, bookmark TEXT, checked REAL,
+                                 error TEXT, gap TEXT);
