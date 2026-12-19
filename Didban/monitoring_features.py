@@ -11,7 +11,6 @@ import hashlib
 import json
 import re
 import time
-from collections import defaultdict
 from urllib.parse import urlsplit, urlunsplit
 
 ALLOWED_BROWSERS = {
@@ -69,7 +68,7 @@ def _safe_url(value):
         return ""
 
 
-def normalize_browser_upload(payload):
+def normalize_browser_upload(payload, trusted_confirmation=False):
     """Validate a browser extension event without accepting file contents or credentials."""
     if not isinstance(payload, dict):
         raise ValueError("event must be an object")
@@ -95,7 +94,7 @@ def normalize_browser_upload(payload):
     if status not in ALLOWED_UPLOAD_STATES:
         status = "unknown"
     # Browser-side observation alone cannot claim server-confirmed success.
-    if payload.get("source") == "browser-extension" and status == "confirmed":
+    if not trusted_confirmation and status == "confirmed":
         status = "observed"
 
     ts = payload.get("ts")
@@ -131,10 +130,10 @@ def normalize_browser_upload(payload):
     }
 
 
-def record_browser_upload(db, payload):
+def record_browser_upload(db, payload, trusted_confirmation=False):
     """Store one normalized telemetry event. Returns True for a new event."""
     ensure_monitoring_schema(db)
-    event = normalize_browser_upload(payload)
+    event = normalize_browser_upload(payload, trusted_confirmation=trusted_confirmation)
     cur = db.execute(
         """
         INSERT OR IGNORE INTO browser_uploads
